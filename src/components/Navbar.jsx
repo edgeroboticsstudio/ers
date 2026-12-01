@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-motion";
+import { motion, useScroll, useMotionValueEvent, AnimatePresence, LayoutGroup } from "framer-motion";
 import { Menu, X, ChevronDown } from "lucide-react";
 import logo from "../assets/logo.png";
 
@@ -57,6 +57,7 @@ const Navbar = () => {
           </Link>
 
           {/* Center Pill Menu for Desktop */}
+          <LayoutGroup id="desktop-navbar-tabs">
           <div className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-1 bg-slate-800/40 backdrop-blur-lg p-1.5 rounded-full border border-white/5 shadow-inner">
              {navLinks.map((link) => (
               <div key={link.name} className="relative group">
@@ -86,14 +87,22 @@ const Navbar = () => {
                 ) : (
                   <Link
                     to={link.href}
-                    className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all block ${isLinkActive(link.href) ? "bg-white/10 text-white shadow-md border border-white/5" : "text-gray-300 hover:text-white hover:bg-white/5"}`}
+                    className={`relative px-5 py-2.5 rounded-full text-sm font-medium transition-colors duration-200 block ${isLinkActive(link.href) ? "text-white" : "text-gray-300 hover:text-white hover:bg-white/5"}`}
                   >
-                    {link.name}
+                    {isLinkActive(link.href) && (
+                      <motion.span
+                        layoutId="navbar-active-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 35, mass: 0.8 }}
+                        className="absolute inset-0 rounded-full bg-white/10 shadow-md border border-white/5"
+                      />
+                    )}
+                    <span className="relative z-10">{link.name}</span>
                   </Link>
                 )}
               </div>
             ))}
           </div>
+          </LayoutGroup>
           
           {/* Action Button & Hamburger */}
           <div className="flex items-center gap-3 relative z-50 md:pr-2">

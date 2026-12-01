@@ -33,15 +33,15 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
     };
 
     const handleVideoPause = () => {
-        if (onPause) {
-            onPause();
+        if (onPause && videoRef.current) {
+            onPause(videoRef.current);
         }
     };
 
     const handleVideoEnded = () => {
         setHasStarted(false);
-        if (onPause) {
-            onPause();
+        if (onPause && videoRef.current) {
+            onPause(videoRef.current);
         }
     };
 
@@ -53,10 +53,10 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
                 <>
                     <video
                         ref={videoRef}
-                        src={`${video.src}#t=0.001`}
+                        src={video.poster ? video.src : `${video.src}#t=0.001`}
                         poster={video.poster || undefined}
                         controls={hasStarted}
-                        preload="metadata"
+                        preload="none"
                         playsInline
                         onPlay={handleVideoPlay}
                         onPause={handleVideoPause}
@@ -109,6 +109,54 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
     );
 }
 
+function YouTubeVideoCard({ video, isPlaying, onPlay }) {
+    const [thumbSrc, setThumbSrc] = useState(
+        `https://i.ytimg.com/vi/${video.youtubeId}/maxresdefault.jpg`
+    );
+
+    if (isPlaying) {
+        return (
+            <div className="aspect-video w-full rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-red-500/40 transition-colors">
+                <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0`}
+                    title="YouTube Video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="w-full h-full border-0"
+                ></iframe>
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={() => onPlay?.(video.id)}
+            aria-label="Play YouTube Video"
+            className="aspect-video w-full rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-red-500/40 transition-all relative group cursor-pointer block"
+        >
+            <img
+                src={thumbSrc}
+                alt="YouTube Video Thumbnail"
+                loading="lazy"
+                decoding="async"
+                onError={() => {
+                    const fallback = `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`;
+                    if (thumbSrc !== fallback) {
+                        setThumbSrc(fallback);
+                    }
+                }}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                <span className="w-12 h-12 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-200">
+                    <Play size={20} className="ml-0.5 fill-white" />
+                </span>
+            </div>
+        </button>
+    );
+}
+
 export default function Media() {
     const { section } = useParams();
 
@@ -122,6 +170,7 @@ export default function Media() {
     const projectScrollRef = useRef(null);
     const [isPaused, setIsPaused] = useState(false);
     const activeVideoRef = useRef(null);
+    const [activeYouTubeId, setActiveYouTubeId] = useState(null);
 
     // Duplicate project items for an uninterrupted seamless loop
     const loopedProjectVideos = projectVideos.length < 5
@@ -135,21 +184,28 @@ export default function Media() {
 
         let animationFrameId;
         const speed = 0.8; // Smooth auto-scroll speed
+        let maxScroll = (el.scrollWidth - el.clientWidth) / 2;
+
+        const updateBounds = () => {
+            maxScroll = (el.scrollWidth - el.clientWidth) / 2;
+        };
+
+        const resizeObserver = new ResizeObserver(updateBounds);
+        resizeObserver.observe(el);
 
         const animateScroll = () => {
-            if (!isPaused && el) {
-                el.scrollLeft += speed;
-                // Seamlessly wrap around when reached half width
-                const maxScroll = (el.scrollWidth - el.clientWidth) / 2;
-                if (el.scrollLeft >= maxScroll) {
-                    el.scrollLeft -= maxScroll;
-                }
+            if (!isPaused && el && maxScroll > 0) {
+                const nextScroll = el.scrollLeft + speed;
+                el.scrollLeft = nextScroll >= maxScroll ? nextScroll - maxScroll : nextScroll;
             }
             animationFrameId = requestAnimationFrame(animateScroll);
         };
 
         animationFrameId = requestAnimationFrame(animateScroll);
-        return () => cancelAnimationFrame(animationFrameId);
+        return () => {
+            cancelAnimationFrame(animationFrameId);
+            resizeObserver.disconnect();
+        };
     }, [isPaused]);
 
     // Scroll to specific section if specified in route param (/media/:section)
@@ -163,23 +219,36 @@ export default function Media() {
         }
     }, [section]);
 
-    // Handle pausing when any video begins playback
-    const handleVideoPlay = useCallback((currentVideoEl) => {
-        activeVideoRef.current = currentVideoEl;
-        setIsPaused(true);
-
-        // Pause any other video element playing on the page
+    const pauseAllHtmlVideos = useCallback((exceptVideoEl = null) => {
         document.querySelectorAll("video").forEach((v) => {
-            if (v !== currentVideoEl && !v.paused) {
+            if (v !== exceptVideoEl && !v.paused) {
                 v.pause();
             }
         });
     }, []);
 
-    const handleVideoPause = useCallback(() => {
+    // Handle pausing when any HTML5 video begins playback
+    const handleVideoPlay = useCallback((currentVideoEl) => {
+        activeVideoRef.current = currentVideoEl;
+        setIsPaused(true);
+        setActiveYouTubeId(null);
+        pauseAllHtmlVideos(currentVideoEl);
+    }, [pauseAllHtmlVideos]);
+
+    const handleVideoPause = useCallback((pausedVideoEl) => {
+        if (!pausedVideoEl || activeVideoRef.current === pausedVideoEl) {
+            activeVideoRef.current = null;
+            setIsPaused(false);
+        }
+    }, []);
+
+    // Handle pausing other media when a YouTube video begins playback
+    const handleYouTubePlay = useCallback((ytId) => {
         activeVideoRef.current = null;
         setIsPaused(false);
-    }, []);
+        setActiveYouTubeId(ytId);
+        pauseAllHtmlVideos(null);
+    }, [pauseAllHtmlVideos]);
 
     // Lightbox keyboard listener
     useEffect(() => {
@@ -248,6 +317,8 @@ export default function Media() {
                                         <img
                                             src={item.image}
                                             alt={item.description}
+                                            loading="lazy"
+                                            decoding="async"
                                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 object-center"
                                         />
                                         <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors"></div>
@@ -296,6 +367,8 @@ export default function Media() {
                                     onPlay={handleVideoPlay}
                                     onPause={handleVideoPause}
                                     onOpenModal={(v) => {
+                                        pauseAllHtmlVideos(null);
+                                        setActiveYouTubeId(null);
                                         setIsPaused(true);
                                         setSelectedVideo(v);
                                     }}
@@ -320,19 +393,12 @@ export default function Media() {
                         {/* Direct YouTube Video Grid */}
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                             {youtubeVideos.map((video) => (
-                                <div
+                                <YouTubeVideoCard
                                     key={video.id}
-                                    className="aspect-video w-full rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-red-500/40 transition-colors"
-                                >
-                                    <iframe
-                                        src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?rel=0`}
-                                        title="YouTube Video"
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowFullScreen
-                                        loading="lazy"
-                                        className="w-full h-full border-0"
-                                    ></iframe>
-                                </div>
+                                    video={video}
+                                    isPlaying={activeYouTubeId === video.id}
+                                    onPlay={handleYouTubePlay}
+                                />
                             ))}
                         </div>
                     </section>

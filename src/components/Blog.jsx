@@ -54,6 +54,7 @@ const BlogPostCard = ({ post, index }) => (
                     <img
                         src={post.coverImage}
                         alt={post.title}
+                        decoding="async"
                         className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
                     />
                 </>
@@ -61,6 +62,7 @@ const BlogPostCard = ({ post, index }) => (
                 <img
                     src={post.coverImage}
                     alt={post.title}
+                    decoding="async"
                     className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 ${post.imagePosition || 'object-center'}`}
                 />
             )}

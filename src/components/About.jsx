@@ -8,7 +8,7 @@ const About = () => {
         <div className="pt-28 sm:pt-32 pb-16 sm:pb-24 bg-background relative overflow-hidden text-white">
             {/* Background Orbs */}
             <div className="hidden md:block absolute top-20 left-0 w-[500px] h-[500px] bg-primary/10 blur-[150px] rounded-full pointer-events-none"></div>
-            
+
             <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
                 {/* Centered Heading */}
                 <div className="text-center mb-10 sm:mb-16">
