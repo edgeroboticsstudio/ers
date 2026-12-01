@@ -294,17 +294,9 @@ export default function Media() {
                             </div>
                         </div>
 
-                        {/* Auto-scrolling horizontal strip with desktop hover and mobile touch pause */}
+                        {/* Auto-scrolling horizontal strip */}
                         <div
                             ref={projectScrollRef}
-                            onMouseEnter={() => setIsPaused(true)}
-                            onMouseLeave={() => {
-                                if (!activeVideoRef.current) setIsPaused(false);
-                            }}
-                            onTouchStart={() => setIsPaused(true)}
-                            onTouchEnd={() => {
-                                if (!activeVideoRef.current) setIsPaused(false);
-                            }}
                             className="flex gap-6 overflow-x-auto py-2 select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                         >
                             {loopedProjectVideos.map((video, idx) => (
