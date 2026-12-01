@@ -146,17 +146,28 @@ export default function Media() {
         resizeObserver.observe(track);
 
         scrollPosRef.current = el.scrollLeft;
+        let lastAppliedScroll = el.scrollLeft;
 
         const animateScroll = () => {
             if (!isPaused && el && loopWidth > 0) {
+                const actualScroll = el.scrollLeft;
+                // Preserve manual user scrolling (touch swipe, trackpad, Shift+wheel)
+                if (Math.abs(actualScroll - lastAppliedScroll) > 2) {
+                    scrollPosRef.current = actualScroll;
+                }
+
                 let nextScroll = scrollPosRef.current + speed;
                 if (nextScroll >= loopWidth) {
                     nextScroll -= loopWidth;
+                } else if (nextScroll < 0) {
+                    nextScroll += loopWidth;
                 }
                 scrollPosRef.current = nextScroll;
                 el.scrollLeft = nextScroll;
+                lastAppliedScroll = el.scrollLeft;
             } else if (el) {
                 scrollPosRef.current = el.scrollLeft;
+                lastAppliedScroll = el.scrollLeft;
             }
             animationFrameId = requestAnimationFrame(animateScroll);
         };
