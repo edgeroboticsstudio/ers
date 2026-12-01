@@ -16,6 +16,8 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
     const handlePlayClick = (e) => {
         e.stopPropagation();
         if (videoRef.current) {
+            videoRef.current.muted = true;
+            videoRef.current.volume = 0;
             videoRef.current.play().then(() => {
                 setHasStarted(true);
             }).catch(() => {
@@ -26,6 +28,10 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
     };
 
     const handleVideoPlay = () => {
+        if (videoRef.current) {
+            videoRef.current.muted = true;
+            videoRef.current.volume = 0;
+        }
         setHasStarted(true);
         if (onPlay && videoRef.current) {
             onPlay(videoRef.current);
@@ -56,11 +62,18 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
                         src={video.poster ? video.src : `${video.src}#t=0.001`}
                         poster={video.poster || undefined}
                         controls={hasStarted}
+                        muted
                         preload="none"
                         playsInline
                         onPlay={handleVideoPlay}
                         onPause={handleVideoPause}
                         onEnded={handleVideoEnded}
+                        onVolumeChange={(e) => {
+                            if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                                e.currentTarget.muted = true;
+                                e.currentTarget.volume = 0;
+                            }
+                        }}
                         className="w-full h-full object-cover bg-black"
                     />
 
@@ -472,7 +485,18 @@ export default function Media() {
                                     poster={selectedVideo.poster || undefined}
                                     controls
                                     autoPlay
+                                    muted
                                     playsInline
+                                    onPlay={(e) => {
+                                        e.currentTarget.muted = true;
+                                        e.currentTarget.volume = 0;
+                                    }}
+                                    onVolumeChange={(e) => {
+                                        if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                                            e.currentTarget.muted = true;
+                                            e.currentTarget.volume = 0;
+                                        }
+                                    }}
                                     className="w-full max-h-[75vh] rounded-2xl shadow-2xl border border-white/10 object-contain bg-black"
                                 />
                             ) : (
