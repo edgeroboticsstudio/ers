@@ -13,7 +13,7 @@ function ProjectVideoCard({ video, idx, onOpenModal }) {
     return (
         <div
             onClick={() => onOpenModal(video)}
-            className="w-[300px] sm:w-[380px] md:w-[480px] shrink-0 aspect-video rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-primary/40 transition-all relative group cursor-pointer"
+            className="h-[220px] sm:h-[260px] md:h-[300px] w-auto shrink-0 rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-primary/40 transition-all relative group cursor-pointer"
         >
             {video.src ? (
                 <>
@@ -21,9 +21,8 @@ function ProjectVideoCard({ video, idx, onOpenModal }) {
                         <img
                             src={video.poster}
                             alt={video.name || `Project Video ${idx + 1}`}
-                            loading="lazy"
                             decoding="async"
-                            className="w-full h-full object-contain bg-black"
+                            className="h-full w-auto block"
                         />
                     ) : (
                         <video
@@ -31,7 +30,7 @@ function ProjectVideoCard({ video, idx, onOpenModal }) {
                             muted
                             preload="metadata"
                             playsInline
-                            className="w-full h-full object-contain bg-black"
+                            className="h-full w-auto block"
                         />
                     )}
 
