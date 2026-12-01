@@ -40,15 +40,41 @@ Object.entries(localThumbnailFiles).forEach(([path, src]) => {
     thumbnailMap[filename] = src;
 });
 
-const localVideosList = Object.entries(localVideoFiles).map(([path, src], index) => {
-    const filename = path.split("/").pop().replace(/\.[^/.]+$/, "");
-    return {
-        id: `local-vid-${index}`,
-        src: src,
-        poster: thumbnailMap[filename] || null,
-        name: filename
-    };
-});
+const portraitVideoNames = new Set([
+    "project-video-02",
+    "project-video-04",
+    "project-video-05",
+    "project-video-06",
+    "project-video-07",
+    "project-video-08",
+    "project-video-11",
+    "project-video-12",
+    "project-video-13",
+    "project-video-15"
+]);
+
+const rawLocalVideosList = Object.entries(localVideoFiles)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([path, src], index) => {
+        const filename = path.split("/").pop().replace(/\.[^/.]+$/, "");
+        return {
+            id: `local-vid-${index}`,
+            src: src,
+            poster: thumbnailMap[filename] || null,
+            name: filename,
+            isPortrait: portraitVideoNames.has(filename)
+        };
+    });
+
+// Interleave videos: 1 portrait, 1 horizontal, repeating
+const portraitVideos = rawLocalVideosList.filter((v) => v.isPortrait);
+const horizontalVideos = rawLocalVideosList.filter((v) => !v.isPortrait);
+const localVideosList = [];
+const maxLen = Math.max(portraitVideos.length, horizontalVideos.length);
+for (let i = 0; i < maxLen; i++) {
+    if (portraitVideos[i]) localVideosList.push(portraitVideos[i]);
+    if (horizontalVideos[i]) localVideosList.push(horizontalVideos[i]);
+}
 
 // Fallback project videos if no local videos exist
 const fallbackProjectVideos = [
