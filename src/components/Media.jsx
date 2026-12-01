@@ -122,35 +122,41 @@ export default function Media() {
 
     // Project video horizontal auto-scroll
     const projectScrollRef = useRef(null);
+    const projectTrackRef = useRef(null);
+    const scrollPosRef = useRef(0);
     const [isPaused, setIsPaused] = useState(false);
     const activeVideoRef = useRef(null);
     const [activeYouTubeId, setActiveYouTubeId] = useState(null);
 
-    // Duplicate project items for an uninterrupted seamless loop
-    const loopedProjectVideos = projectVideos.length < 5
-        ? [...projectVideos, ...projectVideos, ...projectVideos]
-        : [...projectVideos, ...projectVideos];
-
     // Smooth horizontal marquee scroll
     useEffect(() => {
         const el = projectScrollRef.current;
-        if (!el) return;
+        const track = projectTrackRef.current;
+        if (!el || !track) return;
 
         let animationFrameId;
         const speed = 0.8; // Smooth auto-scroll speed
-        let maxScroll = (el.scrollWidth - el.clientWidth) / 2;
+        let loopWidth = track.offsetWidth;
 
         const updateBounds = () => {
-            maxScroll = (el.scrollWidth - el.clientWidth) / 2;
+            loopWidth = track.offsetWidth;
         };
 
         const resizeObserver = new ResizeObserver(updateBounds);
-        resizeObserver.observe(el);
+        resizeObserver.observe(track);
+
+        scrollPosRef.current = el.scrollLeft;
 
         const animateScroll = () => {
-            if (!isPaused && el && maxScroll > 0) {
-                const nextScroll = el.scrollLeft + speed;
-                el.scrollLeft = nextScroll >= maxScroll ? nextScroll - maxScroll : nextScroll;
+            if (!isPaused && el && loopWidth > 0) {
+                let nextScroll = scrollPosRef.current + speed;
+                if (nextScroll >= loopWidth) {
+                    nextScroll -= loopWidth;
+                }
+                scrollPosRef.current = nextScroll;
+                el.scrollLeft = nextScroll;
+            } else if (el) {
+                scrollPosRef.current = el.scrollLeft;
             }
             animationFrameId = requestAnimationFrame(animateScroll);
         };
@@ -296,21 +302,38 @@ export default function Media() {
                         {/* Auto-scrolling horizontal strip */}
                         <div
                             ref={projectScrollRef}
-                            className="flex gap-6 overflow-x-auto py-2 select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                            className="flex overflow-x-auto py-2 select-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                         >
-                            {loopedProjectVideos.map((video, idx) => (
-                                <ProjectVideoCard
-                                    key={`${video.id}-${idx}`}
-                                    video={video}
-                                    idx={idx}
-                                    onOpenModal={(v) => {
-                                        pauseAllHtmlVideos(null);
-                                        setActiveYouTubeId(null);
-                                        setIsPaused(true);
-                                        setSelectedVideo(v);
-                                    }}
-                                />
-                            ))}
+                            <div ref={projectTrackRef} className="flex gap-6 pr-6 shrink-0">
+                                {projectVideos.map((video, idx) => (
+                                    <ProjectVideoCard
+                                        key={`${video.id}-a-${idx}`}
+                                        video={video}
+                                        idx={idx}
+                                        onOpenModal={(v) => {
+                                            pauseAllHtmlVideos(null);
+                                            setActiveYouTubeId(null);
+                                            setIsPaused(true);
+                                            setSelectedVideo(v);
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                            <div className="flex gap-6 pr-6 shrink-0" aria-hidden="true">
+                                {projectVideos.map((video, idx) => (
+                                    <ProjectVideoCard
+                                        key={`${video.id}-b-${idx}`}
+                                        video={video}
+                                        idx={idx}
+                                        onOpenModal={(v) => {
+                                            pauseAllHtmlVideos(null);
+                                            setActiveYouTubeId(null);
+                                            setIsPaused(true);
+                                            setSelectedVideo(v);
+                                        }}
+                                    />
+                                ))}
+                            </div>
                         </div>
                     </section>
 
