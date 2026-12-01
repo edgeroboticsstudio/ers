@@ -113,17 +113,31 @@ function YouTubeVideoCard({ video, isPlaying, onPlay }) {
     const [thumbSrc, setThumbSrc] = useState(
         `https://i.ytimg.com/vi/${video.youtubeId}/maxresdefault.jpg`
     );
+    const videoRef = useRef(null);
 
     if (isPlaying) {
         return (
             <div className="aspect-video w-full rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-red-500/40 transition-colors">
-                <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0`}
-                    title="YouTube Video"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="w-full h-full border-0"
-                ></iframe>
+                {video.src ? (
+                    <video
+                        ref={videoRef}
+                        src={video.src}
+                        poster={thumbSrc}
+                        controls
+                        autoPlay
+                        playsInline
+                        onPlay={() => onPlay?.(video.id, videoRef.current)}
+                        className="w-full h-full object-cover bg-black"
+                    />
+                ) : (
+                    <iframe
+                        src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0`}
+                        title="YouTube Video"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="w-full h-full border-0"
+                    ></iframe>
+                )}
             </div>
         );
     }
@@ -243,11 +257,11 @@ export default function Media() {
     }, []);
 
     // Handle pausing other media when a YouTube video begins playback
-    const handleYouTubePlay = useCallback((ytId) => {
+    const handleYouTubePlay = useCallback((ytId, currentVideoEl = null) => {
         activeVideoRef.current = null;
         setIsPaused(false);
         setActiveYouTubeId(ytId);
-        pauseAllHtmlVideos(null);
+        pauseAllHtmlVideos(currentVideoEl);
     }, [pauseAllHtmlVideos]);
 
     // Lightbox keyboard listener

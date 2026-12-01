@@ -59,18 +59,21 @@ const fallbackProjectVideos = [
 
 export const projectVideos = localVideosList.length > 0 ? localVideosList : fallbackProjectVideos;
 
-// YouTube Videos - Direct YouTube videos requested by user
+// YouTube Videos - Self-hosted MP4 test using local video assets
 export const youtubeVideos = [
     {
         id: "yt-1",
-        youtubeId: "mR72Z20l4CA"
+        youtubeId: "mR72Z20l4CA",
+        src: localVideosList[0]?.src || null
     },
     {
         id: "yt-2",
-        youtubeId: "yi7i39PidLU"
+        youtubeId: "yi7i39PidLU",
+        src: localVideosList[1]?.src || null
     },
     {
         id: "yt-3",
-        youtubeId: "fMZNogHoeFw"
+        youtubeId: "fMZNogHoeFw",
+        src: localVideosList[2]?.src || null
     }
 ];
