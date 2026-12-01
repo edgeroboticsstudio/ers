@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Camera, Video, X, Play, Maximize2 } from "lucide-react";
+import { Camera, Video, X, Play } from "lucide-react";
 import { FaYoutube } from "react-icons/fa";
 import {
     workshopPhotos,
@@ -9,104 +9,46 @@ import {
     youtubeVideos
 } from "../media/mediaData";
 
-function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
-    const videoRef = useRef(null);
-    const [hasStarted, setHasStarted] = useState(false);
-
-    const handlePlayClick = (e) => {
-        e.stopPropagation();
-        if (videoRef.current) {
-            videoRef.current.muted = true;
-            videoRef.current.volume = 0;
-            videoRef.current.play().then(() => {
-                setHasStarted(true);
-            }).catch(() => {
-                // If autoplay prevented, set controls so user can tap native play
-                setHasStarted(true);
-            });
-        }
-    };
-
-    const handleVideoPlay = () => {
-        if (videoRef.current) {
-            videoRef.current.muted = true;
-            videoRef.current.volume = 0;
-        }
-        setHasStarted(true);
-        if (onPlay && videoRef.current) {
-            onPlay(videoRef.current);
-        }
-    };
-
-    const handleVideoPause = () => {
-        if (onPause && videoRef.current) {
-            onPause(videoRef.current);
-        }
-    };
-
-    const handleVideoEnded = () => {
-        setHasStarted(false);
-        if (onPause && videoRef.current) {
-            onPause(videoRef.current);
-        }
-    };
-
+function ProjectVideoCard({ video, idx, onOpenModal }) {
     return (
         <div
-            className="w-[300px] sm:w-[380px] md:w-[480px] shrink-0 aspect-video rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-primary/40 transition-all relative group"
+            onClick={() => onOpenModal(video)}
+            className="w-[300px] sm:w-[380px] md:w-[480px] shrink-0 aspect-video rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-lg hover:border-primary/40 transition-all relative group cursor-pointer"
         >
             {video.src ? (
                 <>
-                    <video
-                        ref={videoRef}
-                        src={video.poster ? video.src : `${video.src}#t=0.001`}
-                        poster={video.poster || undefined}
-                        controls={hasStarted}
-                        muted
-                        preload="none"
-                        playsInline
-                        onPlay={handleVideoPlay}
-                        onPause={handleVideoPause}
-                        onEnded={handleVideoEnded}
-                        onVolumeChange={(e) => {
-                            if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
-                                e.currentTarget.muted = true;
-                                e.currentTarget.volume = 0;
-                            }
-                        }}
-                        className="w-full h-full object-contain bg-black"
-                    />
-
-                    {/* Pre-play overlay with thumbnail & play button for mobile and desktop */}
-                    {!hasStarted && (
-                        <div
-                            onClick={handlePlayClick}
-                            className="absolute inset-0 bg-slate-950/25 hover:bg-slate-950/10 flex items-center justify-center transition-all cursor-pointer"
-                        >
-                            {/* Expand button on top-right for theater view */}
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onOpenModal(video);
-                                }}
-                                aria-label="Watch in Theater Mode"
-                                className="absolute top-3 right-3 p-2.5 rounded-full bg-slate-900/80 border border-slate-700 text-slate-300 hover:text-white hover:border-primary/60 hover:bg-slate-800 transition-all z-10 cursor-pointer shadow-md"
-                                title="Watch in Theater Mode"
-                            >
-                                <Maximize2 size={16} />
-                            </button>
-
-                            {/* Centered Glowing Branded Play Button */}
-                            <button
-                                type="button"
-                                aria-label="Play Project Video"
-                                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/90 hover:bg-primary text-slate-950 flex items-center justify-center shadow-[0_0_25px_rgba(14,165,233,0.5)] transform transition-transform group-hover:scale-110 active:scale-95 cursor-pointer"
-                            >
-                                <Play size={24} className="ml-1 fill-slate-950" />
-                            </button>
-                        </div>
+                    {video.poster ? (
+                        <img
+                            src={video.poster}
+                            alt={video.name || `Project Video ${idx + 1}`}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain bg-black"
+                        />
+                    ) : (
+                        <video
+                            src={`${video.src}#t=0.001`}
+                            muted
+                            preload="metadata"
+                            playsInline
+                            className="w-full h-full object-contain bg-black"
+                        />
                     )}
+
+                    {/* Overlay with centered play button */}
+                    <div className="absolute inset-0 bg-slate-950/25 hover:bg-slate-950/10 flex items-center justify-center transition-all">
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenModal(video);
+                            }}
+                            aria-label="Play Project Video"
+                            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-primary/90 hover:bg-primary text-slate-950 flex items-center justify-center shadow-[0_0_25px_rgba(14,165,233,0.5)] transform transition-transform group-hover:scale-110 active:scale-95 cursor-pointer"
+                        >
+                            <Play size={24} className="ml-1 fill-slate-950" />
+                        </button>
+                    </div>
                 </>
             ) : (
                 <iframe
@@ -240,41 +182,34 @@ export default function Media() {
         });
     }, []);
 
-    // Handle pausing when any HTML5 video begins playback
-    const handleVideoPlay = useCallback((currentVideoEl) => {
-        activeVideoRef.current = currentVideoEl;
-        setIsPaused(true);
-        setActiveYouTubeId(null);
-        pauseAllHtmlVideos(currentVideoEl);
-    }, [pauseAllHtmlVideos]);
-
-    const handleVideoPause = useCallback((pausedVideoEl) => {
-        if (!pausedVideoEl || activeVideoRef.current === pausedVideoEl) {
-            activeVideoRef.current = null;
-            setIsPaused(false);
-        }
-    }, []);
-
     // Handle pausing other media when a YouTube video begins playback
     const handleYouTubePlay = useCallback((ytId) => {
         activeVideoRef.current = null;
         setIsPaused(false);
+        setSelectedVideo(null);
         setActiveYouTubeId(ytId);
         pauseAllHtmlVideos(null);
     }, [pauseAllHtmlVideos]);
 
-    // Lightbox keyboard listener
+    // Close video popup and stop playback
+    const closeVideoModal = useCallback(() => {
+        pauseAllHtmlVideos(null);
+        setSelectedVideo(null);
+        setIsPaused(false);
+    }, [pauseAllHtmlVideos]);
+
+    // Lightbox & video modal keyboard listener (ESC to stop and close)
     useEffect(() => {
         if (!selectedPhoto && !selectedVideo) return;
         const handleKeyDown = (e) => {
             if (e.key === "Escape") {
                 setSelectedPhoto(null);
-                setSelectedVideo(null);
+                closeVideoModal();
             }
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [selectedPhoto, selectedVideo]);
+    }, [selectedPhoto, selectedVideo, closeVideoModal]);
 
     return (
         <div className="pt-32 pb-24 min-h-screen bg-slate-900 border-b border-slate-800 text-white relative overflow-hidden">
@@ -377,8 +312,6 @@ export default function Media() {
                                     key={`${video.id}-${idx}`}
                                     video={video}
                                     idx={idx}
-                                    onPlay={handleVideoPlay}
-                                    onPause={handleVideoPause}
                                     onOpenModal={(v) => {
                                         pauseAllHtmlVideos(null);
                                         setActiveYouTubeId(null);
@@ -452,33 +385,33 @@ export default function Media() {
                 )}
             </AnimatePresence>
 
-            {/* LIGHTBOX FOR PROJECT VIDEOS (THEATER MODE) */}
+            {/* POPUP VIDEO PLAYER WINDOW */}
             <AnimatePresence>
                 {selectedVideo && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-6"
-                        onClick={() => {
-                            setSelectedVideo(null);
-                            if (!activeVideoRef.current) setIsPaused(false);
-                        }}
+                        className="fixed inset-0 z-[120] bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6"
+                        onClick={closeVideoModal}
                     >
-                        <button
-                            onClick={() => {
-                                setSelectedVideo(null);
-                                if (!activeVideoRef.current) setIsPaused(false);
-                            }}
-                            className="absolute top-6 right-6 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer z-20"
-                            aria-label="Close"
-                        >
-                            <X size={20} />
-                        </button>
-                        <div
-                            className="w-full max-w-4xl max-h-[85vh] flex flex-col items-center"
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.94, y: 12 }}
+                            transition={{ duration: 0.2 }}
+                            className="relative bg-slate-900/95 border border-slate-700/80 rounded-3xl p-2.5 sm:p-3 shadow-2xl flex flex-col items-center max-w-[92vw] max-h-[88vh]"
                             onClick={(e) => e.stopPropagation()}
                         >
+                            <button
+                                type="button"
+                                onClick={closeVideoModal}
+                                className="absolute -top-3 -right-3 p-2.5 rounded-full bg-slate-800 hover:bg-primary text-white hover:text-slate-950 border border-slate-600 transition-colors cursor-pointer z-20 shadow-lg"
+                                aria-label="Close video"
+                                title="Close (ESC)"
+                            >
+                                <X size={18} />
+                            </button>
                             {selectedVideo.src ? (
                                 <video
                                     src={`${selectedVideo.src}#t=0.001`}
@@ -497,10 +430,10 @@ export default function Media() {
                                             e.currentTarget.volume = 0;
                                         }
                                     }}
-                                    className="w-full max-h-[75vh] rounded-2xl shadow-2xl border border-white/10 object-contain bg-black"
+                                    className="w-auto h-auto max-w-[86vw] sm:max-w-3xl max-h-[76vh] rounded-2xl bg-black"
                                 />
                             ) : (
-                                <div className="w-full aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/10">
+                                <div className="w-[86vw] sm:w-[720px] aspect-video rounded-2xl overflow-hidden bg-black">
                                     <iframe
                                         src={`https://www.youtube-nocookie.com/embed/${selectedVideo.youtubeId}?autoplay=1&rel=0`}
                                         title="Project Video"
@@ -510,10 +443,10 @@ export default function Media() {
                                     ></iframe>
                                 </div>
                             )}
-                            <p className="text-slate-400 text-sm mt-3 text-center">
-                                {selectedVideo.name || "Project Demonstration Video"}
+                            <p className="text-slate-400 text-xs mt-2.5 px-2 text-center">
+                                Press <span className="text-slate-200 font-medium">ESC</span> to stop and close
                             </p>
-                        </div>
+                        </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>
