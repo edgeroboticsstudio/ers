@@ -74,7 +74,7 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
                                 e.currentTarget.volume = 0;
                             }
                         }}
-                        className="w-full h-full object-cover bg-black"
+                        className="w-full h-full object-contain bg-black"
                     />
 
                     {/* Pre-play overlay with thumbnail & play button for mobile and desktop */}
