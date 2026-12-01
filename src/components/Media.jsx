@@ -56,6 +56,7 @@ function ProjectVideoCard({ video, idx, onPlay, onPause, onOpenModal }) {
                         src={video.poster ? video.src : `${video.src}#t=0.001`}
                         poster={video.poster || undefined}
                         controls={hasStarted}
+                        muted
                         preload="none"
                         playsInline
                         onPlay={handleVideoPlay}
@@ -486,6 +487,7 @@ export default function Media() {
                                     poster={selectedVideo.poster || undefined}
                                     controls
                                     autoPlay
+                                    muted
                                     playsInline
                                     className="w-full max-h-[75vh] rounded-2xl shadow-2xl border border-white/10 object-contain bg-black"
                                 />
